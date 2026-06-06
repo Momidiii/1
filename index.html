@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MedSlide — پلتفرم آموزش پزشکی</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Vazirmatn','Tahoma',sans-serif;direction:rtl;min-height:100vh;background:#0f172a;color:#e2e8f0}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:#1e293b}::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
+.btn{cursor:pointer;border:none;border-radius:10px;font-family:'Vazirmatn','Tahoma',sans-serif;transition:all .2s;display:inline-block}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.glass{background:rgba(255,255,255,.04);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08)}
+.card-3d{perspective:1000px}
+.card-inner{transition:transform .6s cubic-bezier(.4,0,.2,1);transform-style:preserve-3d;position:relative}
+.card-inner.flipped{transform:rotateY(180deg)}
+.card-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.card-back{transform:rotateY(180deg);position:absolute;top:0;left:0;right:0;bottom:0}
+.fadein{animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.progress-bar{height:3px;background:#1e293b;border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;border-radius:2px;transition:width .4s ease}
+textarea,input,select{font-family:'Vazirmatn','Tahoma',sans-serif;direction:rtl}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.hover-lift{transition:transform .2s,box-shadow .2s}
+.hover-lift:hover{transform:translateY(-4px)}
+.img-thumb{cursor:zoom-in;transition:opacity .2s}.img-thumb:hover{opacity:.85}
+.course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.admin-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useRef} = React;
+
+const INIT = {courses:[
+  {id:1,title:"محور هیپوتالاموس-هیپوفیز",category:"فیزیولوژی",color:"#0ea5e9",icon:"🧠",
+   slides:[
+     {id:1,title:"معرفی محور HPA",body:"محور هیپوتالاموس-هیپوفیز-آدرنال (HPA) یکی از مهم‌ترین سیستم‌های تنظیم هورمونی بدن است. این محور نقش کلیدی در پاسخ به استرس، متابولیسم و ایمنی ایفا می‌کند.",image:null,tag:"مقدماتی"},
+     {id:2,title:"هورمون‌های هیپوتالاموس",body:"هیپوتالاموس هورمون‌های آزادکننده و مهارکننده ترشح می‌کند:\n• CRH — هورمون آزادکننده کورتیکوتروپین\n• TRH — هورمون آزادکننده تیروتروپین\n• GnRH — هورمون آزادکننده گنادوتروپین\n• GHRH — هورمون آزادکننده هورمون رشد",image:null,tag:"هورمون‌ها"},
+     {id:3,title:"فیدبک منفی",body:"سیستم فیدبک منفی تضمین می‌کند که سطح هورمون‌ها در محدوده طبیعی باقی بماند.\n\nکورتیزول بالا → مهار هیپوتالاموس و هیپوفیز → کاهش ACTH → کاهش کورتیزول.",image:null,tag:"مکانیسم"}
+   ],
+   flashcards:[
+     {id:1,q:"هورمون اصلی ترشح‌شده از قشر آدرنال چیست؟",a:"کورتیزول — یک گلوکوکورتیکوئید که نقش مهمی در متابولیسم، ایمنی و پاسخ به استرس دارد."},
+     {id:2,q:"CRH مخفف چیست و کجا ترشح می‌شود؟",a:"Corticotropin-Releasing Hormone — از هیپوتالاموس ترشح می‌شود و باعث آزادسازی ACTH از هیپوفیز قدامی می‌شود."},
+     {id:3,q:"علت سندروم کوشینگ چیست؟",a:"افزایش مزمن کورتیزول — معمولاً به دلیل تومور هیپوفیز (بیماری کوشینگ) یا استفاده طولانی‌مدت از کورتیکواستروئیدها."},
+     {id:4,q:"ACTH از کجا ترشح می‌شود؟",a:"از هیپوفیز قدامی (adenohypophysis) — تحت تأثیر CRH هیپوتالاموس."}
+   ]},
+  {id:2,title:"قلب و عروق — اصول پایه",category:"کاردیولوژی",color:"#ef4444",icon:"❤️",
+   slides:[
+     {id:1,title:"چرخه قلبی",body:"چرخه قلبی شامل دو فاز اصلی است:\n• سیستول: انقباض بطن‌ها و پمپاژ خون\n• دیاستول: شل شدن بطن‌ها و پر شدن از خون\n\nمدت یک چرخه در ضربان ۷۵/دقیقه حدود ۰.۸ ثانیه است.",image:null,tag:"اصول"},
+     {id:2,title:"صداهای قلبی",body:"S1 (لاب): بسته شدن دریچه‌های میترال و تریکوسپید — شروع سیستول\nS2 (داب): بسته شدن دریچه‌های آئورت و پولمونر — شروع دیاستول\nS3: در نارسایی قلبی یا جوانان طبیعی\nS4: در سفتی بطن چپ",image:null,tag:"معاینه"}
+   ],
+   flashcards:[
+     {id:1,q:"فشار خون نرمال چند است؟",a:"۱۲۰/۸۰ mmHg — سیستولیک کمتر از ۱۳۰ و دیاستولیک کمتر از ۸۰ در محدوده طبیعی است."},
+     {id:2,q:"S1 به چه دلیل شنیده می‌شود؟",a:"به دلیل بسته شدن دریچه‌های میترال و تریکوسپید در شروع سیستول بطنی."}
+   ]}
+]};
+
+function readFile(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result);
+    r.onerror=rej;
+    r.readAsDataURL(file);
+  });
+}
+
+function ImageUploader({value,onChange}){
+  const ref=useRef();
+  const [drag,setDrag]=useState(false);
+  const handle=async(file)=>{
+    if(!file||!file.type.startsWith("image/"))return;
+    const d=await readFile(file);
+    onChange(d);
+  };
+  return (
+    <div>
+      <input ref={ref} type="file" accept="image/*" style={{display:"none"}} onChange={e=>handle(e.target.files[0])}/>
+      {value?(
+        <div style={{position:"relative",borderRadius:12,overflow:"hidden",border:"1px solid #334155"}}>
+          <img src={value} style={{width:"100%",maxHeight:200,objectFit:"cover",display:"block"}}/>
+          <div style={{position:"absolute",top:8,left:8,display:"flex",gap:6}}>
+            <button className="btn" onClick={()=>onChange(null)} style={{background:"rgba(0,0,0,.75)",color:"#fff",padding:"4px 10px",fontSize:12}}>✕ حذف</button>
+            <button className="btn" onClick={()=>ref.current.click()} style={{background:"rgba(14,165,233,.85)",color:"#fff",padding:"4px 10px",fontSize:12}}>🔄 تغییر</button>
+          </div>
+        </div>
+      ):(
+        <div onClick={()=>ref.current.click()}
+          onDragOver={e=>{e.preventDefault();setDrag(true)}}
+          onDragLeave={()=>setDrag(false)}
+          onDrop={e=>{e.preventDefault();setDrag(false);handle(e.dataTransfer.files[0])}}
+          style={{border:`2px dashed ${drag?"#38bdf8":"#334155"}`,borderRadius:12,padding:"24px 20px",textAlign:"center",cursor:"pointer",background:drag?"rgba(56,189,248,.06)":"rgba(255,255,255,.02)",transition:"all .2s"}}>
+          <div style={{fontSize:26,marginBottom:6}}>🖼️</div>
+          <div style={{color:"#64748b",fontSize:13}}>کلیک کنید یا تصویر را اینجا رها کنید</div>
+          <div style={{color:"#475569",fontSize:11,marginTop:3}}>PNG · JPG · WebP</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function App(){
+  const [view,setView]=useState("home");
+  const [aid,setAid]=useState(null);
+  const [tab,setTab]=useState("slides");
+  const [si,setSi]=useState(0);
+  const [ci,setCi]=useState(0);
+  const [flip,setFlip]=useState(false);
+  const [data,setData]=useState(INIT);
+  const [atab,setAtab]=useState("slide");
+  const [ns,setNs]=useState({title:"",body:"",tag:"",image:null});
+  const [nc,setNc]=useState({q:"",a:""});
+  const [ncr,setNcr]=useState({title:"",category:"",icon:"📚",color:"#6366f1"});
+  const [scid,setScid]=useState(null);
+  const [toast,setToast]=useState(null);
+  const [lb,setLb]=useState(null);
+
+  const msg=(m,t="ok")=>{setToast({m,t});setTimeout(()=>setToast(null),2800)};
+  const course=data.courses.find(c=>c.id===aid);
+  const upd=(id,fn)=>setData(p=>({...p,courses:p.courses.map(c=>c.id===id?fn(c):c)}));
+
+  const openCourse=(c)=>{setAid(c.id);setSi(0);setCi(0);setFlip(false);setView("course")};
+
+  const addSlide=()=>{
+    if(!scid||!ns.title||!ns.body)return msg("لطفاً عنوان و متن را پر کنید","err");
+    upd(scid,c=>({...c,slides:[...c.slides,{id:Date.now(),...ns}]}));
+    setNs({title:"",body:"",tag:"",image:null});msg("اسلاید اضافه شد ✓");
+  };
+  const addCard=()=>{
+    if(!scid||!nc.q||!nc.a)return msg("سوال و جواب الزامی است","err");
+    upd(scid,c=>({...c,flashcards:[...c.flashcards,{id:Date.now(),...nc}]}));
+    setNc({q:"",a:""});msg("فلش‌کارت اضافه شد ✓");
+  };
+  const addCourse=()=>{
+    if(!ncr.title||!ncr.category)return msg("عنوان و دسته‌بندی الزامی است","err");
+    setData(p=>({...p,courses:[...p.courses,{id:Date.now(),...ncr,slides:[],flashcards:[]}]}));
+    setNcr({title:"",category:"",icon:"📚",color:"#6366f1"});msg("درس جدید ایجاد شد ✓");
+  };
+
+  const slide=course?.slides[si];
+  const card=course?.flashcards[ci];
+
+  const inp=(val,set,ph,rows)=>rows?(
+    <textarea value={val} onChange={e=>set(e.target.value)} rows={rows} placeholder={ph}
+      style={{width:"100%",padding:"11px 14px",background:"#0f172a",border:"1px solid #334155",borderRadius:10,color:"#e2e8f0",fontSize:14,resize:"vertical"}}/>
+  ):(
+    <input value={val} onChange={e=>set(e.target.value)} placeholder={ph}
+      style={{width:"100%",padding:"11px 14px",background:"#0f172a",border:"1px solid #334155",borderRadius:10,color:"#e2e8f0",fontSize:14}}/>
+  );
+
+  const lbl=(t)=><label style={{fontSize:13,color:"#94a3b8",display:"block",marginBottom:7}}>{t}</label>;
+
+  return (
+    <div style={{minHeight:"100vh"}}>
+      {/* LIGHTBOX */}
+      {lb&&<div onClick={()=>setLb(null)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.9)",zIndex:9999,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+        <img src={lb} style={{maxWidth:"100%",maxHeight:"90vh",borderRadius:12}}/>
+        <div style={{position:"absolute",top:16,left:16,color:"#64748b",fontSize:12}}>برای بستن کلیک کنید</div>
+      </div>}
+
+      {/* TOAST */}
+      {toast&&<div style={{position:"fixed",top:18,left:"50%",transform:"translateX(-50%)",background:toast.t==="err"?"#ef4444":"#22c55e",color:"#fff",padding:"9px 22px",borderRadius:28,fontWeight:600,zIndex:9998,fontSize:14,boxShadow:"0 4px 20px rgba(0,0,0,.3)",whiteSpace:"nowrap"}}>
+        {toast.m}
+      </div>}
+
+      {/* NAV */}
+      <nav style={{background:"rgba(15,23,42,.97)",borderBottom:"1px solid #1e293b",padding:"0 20px",display:"flex",alignItems:"center",justifyContent:"space-between",height:58,position:"sticky",top:0,zIndex:100}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          {view!=="home"&&<button className="btn" onClick={()=>setView("home")} style={{background:"#1e293b",color:"#94a3b8",padding:"6px 13px",fontSize:13}}>← بازگشت</button>}
+          <span style={{fontWeight:800,fontSize:17,color:"#38bdf8"}}>🏥 MedSlide</span>
+          <span style={{color:"#475569",fontSize:11}}>آموزش پزشکی</span>
+        </div>
+        <button className="btn" onClick={()=>setView("admin")} style={{background:view==="admin"?"#6366f1":"#1e293b",color:"#e2e8f0",padding:"7px 15px",fontSize:13,fontWeight:600}}>
+          ⚙️ مدیریت
+        </button>
+      </nav>
+
+      {/* HOME */}
+      {view==="home"&&(
+        <div style={{maxWidth:920,margin:"0 auto",padding:"36px 20px"}}>
+          <div style={{textAlign:"center",marginBottom:44}} className="fadein">
+            <h1 style={{fontSize:32,fontWeight:800,color:"#f1f5f9",lineHeight:1.4,marginBottom:10}}>
+              یادگیری پزشکی<br/><span style={{color:"#38bdf8"}}>هوشمند و جذاب</span>
+            </h1>
+            <p style={{color:"#64748b",fontSize:14}}>اسلاید با تصویر · فلش‌کارت تعاملی · ویژه پزشکان و دانشجویان</p>
+          </div>
+          <div className="course-grid">
+            {data.courses.map((c,i)=>(
+              <div key={c.id} className="glass hover-lift fadein" onClick={()=>openCourse(c)}
+                style={{borderRadius:16,padding:22,cursor:"pointer",animationDelay:`${i*.07}s`}}>
+                <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
+                  <div style={{width:46,height:46,borderRadius:12,background:c.color+"22",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,border:`1px solid ${c.color}44`,flexShrink:0}}>
+                    {c.icon}
+                  </div>
+                  <div>
+                    <div style={{fontSize:11,color:c.color,fontWeight:700,marginBottom:2}}>{c.category}</div>
+                    <div style={{fontWeight:700,fontSize:14,color:"#f1f5f9"}}>{c.title}</div>
+                  </div>
+                </div>
+                <div style={{display:"flex",gap:10}}>
+                  {[["📊",c.slides.length,"اسلاید","#38bdf8"],["🃏",c.flashcards.length,"فلش‌کارت","#a78bfa"]].map(([ic,cnt,lb2,clr])=>(
+                    <div key={lb2} style={{flex:1,textAlign:"center",background:"#1e293b",borderRadius:9,padding:"9px 6px"}}>
+                      <div style={{fontSize:18,fontWeight:800,color:clr}}>{cnt}</div>
+                      <div style={{fontSize:11,color:"#64748b"}}>{ic} {lb2}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* COURSE */}
+      {view==="course"&&course&&(
+        <div style={{maxWidth:740,margin:"0 auto",padding:"28px 20px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:24}} className="fadein">
+            <div style={{width:50,height:50,borderRadius:13,background:course.color+"22",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24,border:`1px solid ${course.color}44`,flexShrink:0}}>
+              {course.icon}
+            </div>
+            <div>
+              <div style={{fontSize:11,color:course.color,fontWeight:700}}>{course.category}</div>
+              <h2 style={{fontSize:19,fontWeight:800,color:"#f1f5f9"}}>{course.title}</h2>
+            </div>
+          </div>
+
+          {/* tabs */}
+          <div style={{display:"flex",gap:8,marginBottom:24,background:"#1e293b",borderRadius:12,padding:5}}>
+            {[["slides","📊 اسلایدها",course.slides.length],["flashcards","🃏 فلش‌کارت‌ها",course.flashcards.length]].map(([t,label,cnt])=>(
+              <button key={t} className="btn" onClick={()=>{setTab(t);setSi(0);setCi(0);setFlip(false)}}
+                style={{flex:1,padding:"9px 14px",background:tab===t?course.color:"transparent",color:tab===t?"#fff":"#64748b",fontWeight:700,fontSize:13,borderRadius:8}}>
+                {label} <span style={{opacity:.7,fontSize:11}}>({cnt})</span>
+              </button>
+            ))}
+          </div>
+
+          {/* SLIDES */}
+          {tab==="slides"&&(
+            <div className="fadein">
+              {course.slides.length===0
+                ?<div style={{textAlign:"center",padding:56,color:"#475569"}}>هنوز اسلایدی اضافه نشده<br/><span style={{fontSize:12}}>از پنل مدیریت اضافه کنید</span></div>
+                :slide&&<>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+                    <span style={{color:"#64748b",fontSize:13}}>اسلاید {si+1} از {course.slides.length}</span>
+                    {slide.tag&&<span className="tag" style={{background:course.color+"22",color:course.color}}>{slide.tag}</span>}
+                  </div>
+                  <div className="progress-bar" style={{marginBottom:18}}>
+                    <div className="progress-fill" style={{width:`${((si+1)/course.slides.length)*100}%`,background:course.color}}/>
+                  </div>
+                  <div className="glass" style={{borderRadius:18,overflow:"hidden"}}>
+                    {slide.image&&(
+                      <div style={{position:"relative"}}>
+                        <img src={slide.image} className="img-thumb" onClick={()=>setLb(slide.image)}
+                          style={{width:"100%",maxHeight:260,objectFit:"cover",display:"block"}}/>
+                        <div style={{position:"absolute",bottom:8,left:8,background:"rgba(0,0,0,.6)",borderRadius:7,padding:"3px 9px",fontSize:11,color:"#94a3b8"}}>🔍 کلیک برای بزرگ‌نمایی</div>
+                      </div>
+                    )}
+                    <div style={{padding:26}}>
+                      <h3 style={{fontSize:19,fontWeight:800,color:"#f1f5f9",marginBottom:14,lineHeight:1.6}}>{slide.title}</h3>
+                      <p style={{color:"#94a3b8",lineHeight:2.1,fontSize:14,whiteSpace:"pre-line"}}>{slide.body}</p>
+                    </div>
+                  </div>
+                  <div style={{display:"flex",gap:10,marginTop:16}}>
+                    <button className="btn" onClick={()=>setSi(i=>Math.max(0,i-1))} disabled={si===0}
+                      style={{flex:1,padding:13,background:"#1e293b",color:"#e2e8f0",fontWeight:700,fontSize:14}}>← قبلی</button>
+                    <button className="btn" onClick={()=>setSi(i=>Math.min(course.slides.length-1,i+1))} disabled={si===course.slides.length-1}
+                      style={{flex:1,padding:13,background:course.color,color:"#fff",fontWeight:700,fontSize:14}}>بعدی →</button>
+                  </div>
+                </>}
+            </div>
+          )}
+
+          {/* FLASHCARDS */}
+          {tab==="flashcards"&&(
+            <div className="fadein">
+              {course.flashcards.length===0
+                ?<div style={{textAlign:"center",padding:56,color:"#475569"}}>هنوز فلش‌کارتی اضافه نشده</div>
+                :card&&<>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+                    <span style={{color:"#64748b",fontSize:13}}>کارت {ci+1} از {course.flashcards.length}</span>
+                    <span style={{color:"#475569",fontSize:12}}>👆 روی کارت بزن</span>
+                  </div>
+                  <div className="progress-bar" style={{marginBottom:18}}>
+                    <div className="progress-fill" style={{width:`${((ci+1)/course.flashcards.length)*100}%`,background:"#a78bfa"}}/>
+                  </div>
+                  <div className="card-3d" style={{height:250,cursor:"pointer"}} onClick={()=>setFlip(f=>!f)}>
+                    <div className={`card-inner ${flip?"flipped":""}`} style={{height:"100%"}}>
+                      <div className="card-face glass" style={{borderRadius:18,height:"100%",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:28,textAlign:"center"}}>
+                        <div style={{fontSize:11,color:"#a78bfa",fontWeight:700,marginBottom:12,letterSpacing:1}}>سوال</div>
+                        <p style={{fontSize:16,fontWeight:700,color:"#f1f5f9",lineHeight:1.9}}>{card.q}</p>
+                        <div style={{marginTop:18,fontSize:12,color:"#334155"}}>👆 لمس کنید</div>
+                      </div>
+                      <div className="card-face card-back glass" style={{borderRadius:18,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:28,textAlign:"center",background:"rgba(167,139,250,.07)",borderColor:"#a78bfa44"}}>
+                        <div style={{fontSize:11,color:"#22c55e",fontWeight:700,marginBottom:12,letterSpacing:1}}>پاسخ</div>
+                        <p style={{fontSize:14,color:"#e2e8f0",lineHeight:2}}>{card.a}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{display:"flex",gap:10,marginTop:16}}>
+                    <button className="btn" onClick={()=>{setCi(i=>Math.max(0,i-1));setFlip(false)}} disabled={ci===0}
+                      style={{flex:1,padding:13,background:"#1e293b",color:"#e2e8f0",fontWeight:700,fontSize:14}}>← قبلی</button>
+                    <button className="btn" onClick={()=>{setCi(i=>Math.min(course.flashcards.length-1,i+1));setFlip(false)}} disabled={ci===course.flashcards.length-1}
+                      style={{flex:1,padding:13,background:"#a78bfa",color:"#fff",fontWeight:700,fontSize:14}}>بعدی →</button>
+                  </div>
+                </>}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ADMIN */}
+      {view==="admin"&&(
+        <div style={{maxWidth:680,margin:"0 auto",padding:"28px 20px"}}>
+          <h2 style={{fontSize:20,fontWeight:800,color:"#f1f5f9",marginBottom:22}}>⚙️ پنل مدیریت محتوا</h2>
+
+          <div style={{display:"flex",gap:8,marginBottom:24,background:"#1e293b",borderRadius:12,padding:5}}>
+            {[["slide","➕ اسلاید"],["card","🃏 فلش‌کارت"],["course","📚 درس جدید"]].map(([t,label])=>(
+              <button key={t} className="btn" onClick={()=>setAtab(t)}
+                style={{flex:1,padding:"9px 6px",background:atab===t?"#6366f1":"transparent",color:atab===t?"#fff":"#64748b",fontWeight:700,fontSize:12,borderRadius:8}}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {(atab==="slide"||atab==="card")&&(
+            <div style={{marginBottom:18}}>
+              {lbl("انتخاب درس:")}
+              <select value={scid||""} onChange={e=>setScid(Number(e.target.value))}
+                style={{width:"100%",padding:"11px 14px",background:"#1e293b",border:"1px solid #334155",borderRadius:10,color:"#e2e8f0",fontSize:14}}>
+                <option value="">-- یک درس انتخاب کنید --</option>
+                {data.courses.map(c=><option key={c.id} value={c.id}>{c.icon} {c.title}</option>)}
+              </select>
+            </div>
+          )}
+
+          {atab==="slide"&&(
+            <div className="glass fadein" style={{borderRadius:16,padding:22}}>
+              <div style={{marginBottom:14}}>{lbl("عنوان اسلاید *")}{inp(ns.title,v=>setNs(s=>({...s,title:v})),"مثال: هورمون‌های هیپوتالاموس")}</div>
+              <div style={{marginBottom:14}}>{lbl("متن اسلاید *")}{inp(ns.body,v=>setNs(s=>({...s,body:v})),"توضیحات کامل...",4)}</div>
+              <div style={{marginBottom:14}}>
+                {lbl("🖼️ تصویر اسلاید (اختیاری)")}
+                <ImageUploader value={ns.image} onChange={img=>setNs(s=>({...s,image:img}))}/>
+              </div>
+              <div style={{marginBottom:18}}>{lbl("برچسب (اختیاری)")}{inp(ns.tag,v=>setNs(s=>({...s,tag:v})),"مثال: مقدماتی، پیشرفته...")}</div>
+              {(ns.title||ns.image)&&(
+                <div style={{marginBottom:18,border:"1px dashed #334155",borderRadius:12,overflow:"hidden"}}>
+                  <div style={{padding:"7px 13px",background:"#1e293b",fontSize:12,color:"#64748b"}}>پیش‌نمایش</div>
+                  {ns.image&&<img src={ns.image} style={{width:"100%",maxHeight:140,objectFit:"cover",display:"block"}}/>}
+                  <div style={{padding:14}}>
+                    {ns.title&&<div style={{fontWeight:700,color:"#f1f5f9",marginBottom:6}}>{ns.title}</div>}
+                    {ns.body&&<div style={{color:"#94a3b8",fontSize:13,lineHeight:1.8,whiteSpace:"pre-line"}}>{ns.body}</div>}
+                  </div>
+                </div>
+              )}
+              <button className="btn" onClick={addSlide} style={{width:"100%",padding:13,background:"#0ea5e9",color:"#fff",fontWeight:700,fontSize:14}}>➕ افزودن اسلاید</button>
+            </div>
+          )}
+
+          {atab==="card"&&(
+            <div className="glass fadein" style={{borderRadius:16,padding:22}}>
+              <div style={{marginBottom:14}}>{lbl("سوال *")}{inp(nc.q,v=>setNc(c=>({...c,q:v})),"سوال را اینجا بنویسید...",3)}</div>
+              <div style={{marginBottom:18}}>{lbl("پاسخ *")}{inp(nc.a,v=>setNc(c=>({...c,a:v})),"پاسخ کامل...",3)}</div>
+              <button className="btn" onClick={addCard} style={{width:"100%",padding:13,background:"#a78bfa",color:"#fff",fontWeight:700,fontSize:14}}>🃏 افزودن فلش‌کارت</button>
+            </div>
+          )}
+
+          {atab==="course"&&(
+            <div className="glass fadein" style={{borderRadius:16,padding:22}}>
+              <div className="admin-grid" style={{marginBottom:14}}>
+                <div>{lbl("عنوان درس *")}{inp(ncr.title,v=>setNcr(c=>({...c,title:v})),"نام درس...")}</div>
+                <div>{lbl("دسته‌بندی *")}{inp(ncr.category,v=>setNcr(c=>({...c,category:v})),"مثال: کاردیولوژی")}</div>
+                <div>{lbl("آیکون (ایموجی)")}
+                  <input value={ncr.icon} onChange={e=>setNcr(c=>({...c,icon:e.target.value}))}
+                    style={{width:"100%",padding:"11px 14px",background:"#0f172a",border:"1px solid #334155",borderRadius:10,color:"#e2e8f0",fontSize:22,textAlign:"center"}}/>
+                </div>
+                <div>{lbl("رنگ")}
+                  <input type="color" value={ncr.color} onChange={e=>setNcr(c=>({...c,color:e.target.value}))}
+                    style={{width:"100%",height:44,padding:4,background:"#0f172a",border:"1px solid #334155",borderRadius:10,cursor:"pointer"}}/>
+                </div>
+              </div>
+              <button className="btn" onClick={addCourse} style={{width:"100%",padding:13,background:"#22c55e",color:"#fff",fontWeight:700,fontSize:14}}>📚 ایجاد درس جدید</button>
+            </div>
+          )}
+
+          <div style={{marginTop:28}}>
+            <div style={{fontSize:13,color:"#64748b",marginBottom:10}}>درس‌های موجود ({data.courses.length})</div>
+            {data.courses.map(c=>(
+              <div key={c.id} className="glass" style={{borderRadius:11,padding:"11px 15px",marginBottom:8,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                <div style={{display:"flex",alignItems:"center",gap:10}}>
+                  <span style={{fontSize:18}}>{c.icon}</span>
+                  <div>
+                    <div style={{fontWeight:600,fontSize:13,color:"#f1f5f9"}}>{c.title}</div>
+                    <div style={{fontSize:11,color:"#64748b"}}>{c.slides.length} اسلاید · {c.flashcards.length} فلش‌کارت</div>
+                  </div>
+                </div>
+                <div style={{width:9,height:9,borderRadius:"50%",background:c.color,flexShrink:0}}/>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
